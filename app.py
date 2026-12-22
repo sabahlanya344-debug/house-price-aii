@@ -508,15 +508,13 @@ with tab_predict:
             st.markdown(html_box, unsafe_allow_html=True)
 
             area_ratio_val = built / (land if land != 0 else 1)
-            total_area_val = land + built
             total_rb_val = rooms + bths
             beds_floor_val = beds / (float(num_floors) if float(num_floors) != 0 else 1)
 
-            m1, m2, m3, m4 = st.columns(4)
+            m1, m2, m3 = st.columns(3)
             m1.metric("ڕێژەی بینا بۆ زەوی", f"{area_ratio_val:.2f}")
-            m2.metric("کۆی گشتی ڕووبەر", f"{total_area_val:,.0f} م²")
-            m3.metric("کۆی ژوور و حەمام", f"{total_rb_val:.0f}")
-            m4.metric("ژووری نوستن بۆ هەر نهۆمێک", f"{beds_floor_val:.2f}")
+            m2.metric("کۆی ژوور و حەمام", f"{total_rb_val:.0f}")
+            m3.metric("ژووری نوستن بۆ هەر نهۆمێک", f"{beds_floor_val:.2f}")
         except Exception as e:
             st.error("هەڵە لە کاتی پێشبینیکردن: " + str(e))
 
