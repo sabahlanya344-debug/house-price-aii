@@ -462,22 +462,35 @@ with tab_predict:
             "Near public service": near_service,
         }
 
-        input_df = pd.DataFrame([input_dict])
-        land = pd.to_numeric(input_df["Land area"], errors="coerce")
-        built = pd.to_numeric(input_df["Built-up area"], errors="coerce")
-        rooms = pd.to_numeric(input_df["Total number of rooms"], errors="coerce")
-        bths = pd.to_numeric(input_df["Number of bathrooms and toilets"], errors="coerce")
-        beds = pd.to_numeric(input_df["Bed room"], errors="coerce")
-        floors = pd.to_numeric(input_df["Number of floors"], errors="coerce").replace(0, np.nan)
+        # یەکسانکردنی ناوی ستوونەکان بۆ نەهێشتنی هەڵەی \n و سپەیسی زیادە
+        clean_input = {k.strip(): v for k, v in input_dict.items()}
 
-        input_df["area_ratio"] = built / land.replace(0, np.nan)
-        input_df["total_area_sum"] = land.fillna(0) + built.fillna(0)
-        input_df["total_rooms_baths"] = rooms.fillna(0) + bths.fillna(0)
-        input_df["beds_per_floor"] = beds / floors
-
+        row_data = {}
         for col in ALL_FEATURES:
-            if col not in input_df.columns:
-                input_df[col] = np.nan
+            clean_col = col.strip()
+            if clean_col in clean_input:
+                row_data[col] = clean_input[clean_col]
+            else:
+                row_data[col] = np.nan
+
+        input_df = pd.DataFrame([row_data])
+
+        # هەژمارکردنی تایبەتمەندییە ئەندازیارییەکان بە شێوەیەکی سەلامەت
+        land = float(input_dict["Land area"])
+        built = float(input_dict["Built-up area"])
+        rooms = float(input_dict["Total number of rooms"])
+        bths = float(input_dict["Number of bathrooms and toilets"])
+        beds = float(input_dict["Bed room"])
+        floors = float(input_dict["Number of floors"]) if float(input_dict["Number of floors"]) != 0 else np.nan
+
+        if "area_ratio" in ALL_FEATURES:
+            input_df["area_ratio"] = built / (land if land != 0 else np.nan)
+        if "total_area_sum" in ALL_FEATURES:
+            input_df["total_area_sum"] = land + built
+        if "total_rooms_baths" in ALL_FEATURES:
+            input_df["total_rooms_baths"] = rooms + bths
+        if "beds_per_floor" in ALL_FEATURES:
+            input_df["beds_per_floor"] = beds / floors
 
         input_df = input_df[ALL_FEATURES]
 
@@ -494,11 +507,16 @@ with tab_predict:
             )
             st.markdown(html_box, unsafe_allow_html=True)
 
+            area_ratio_val = built / (land if land != 0 else 1)
+            total_area_val = land + built
+            total_rb_val = rooms + bths
+            beds_floor_val = beds / (float(num_floors) if float(num_floors) != 0 else 1)
+
             m1, m2, m3, m4 = st.columns(4)
-            m1.metric("ڕێژەی بینا بۆ زەوی", f"{float(input_df['area_ratio'].iloc[0]):.2f}")
-            m2.metric("کۆی گشتی ڕووبەر", f"{float(input_df['total_area_sum'].iloc[0]):,.0f} م²")
-            m3.metric("کۆی ژوور و حەمام", f"{float(input_df['total_rooms_baths'].iloc[0]):.0f}")
-            m4.metric("ژووری نوستن بۆ هەر نهۆمێک", f"{float(input_df['beds_per_floor'].iloc[0]):.2f}")
+            m1.metric("ڕێژەی بینا بۆ زەوی", f"{area_ratio_val:.2f}")
+            m2.metric("کۆی گشتی ڕووبەر", f"{total_area_val:,.0f} م²")
+            m3.metric("کۆی ژوور و حەمام", f"{total_rb_val:.0f}")
+            m4.metric("ژووری نوستن بۆ هەر نهۆمێک", f"{beds_floor_val:.2f}")
         except Exception as e:
             st.error("هەڵە لە کاتی پێشبینیکردن: " + str(e))
 
@@ -524,7 +542,6 @@ with tab_map:
         points = SULAIMANI_MAP_DATA
         zoom_lvl = 12
 
-    # OpenStreetMap shows real streets, buildings, parks, and neighborhoods clearly!
     m = folium.Map(location=center, zoom_start=zoom_lvl, tiles="OpenStreetMap")
 
     for p in points:
@@ -564,7 +581,7 @@ with tab_about:
     col_a, col_b = st.columns(2)
     with col_a:
         st.markdown("### 🎓 زانکۆی هەڵەبجە — University of Halabja")
-        st.markdown("-  خاوەنی پڕۆژە: سارا قادر، لەنیا سەباح،شاکاڵ سەمەد ")
+        st.markdown("- خاوەنی پڕۆژە: شاکاڵ ، لەنیا ، سارا")
         st.markdown("- سەرپەرشتیار: مامۆستا محمد")
         st.markdown("- مۆدێلی بەکارهاتوو: Gradient Boosting Regressor")
     with col_b:
